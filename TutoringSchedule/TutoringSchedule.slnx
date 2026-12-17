@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="TutoringSchedule.Cli/TutoringSchedule.Cli.csproj" />
+  <Project Path="TutoringSchedule.Data/TutoringSchedule.Data.csproj" />
+  <Project Path="TutoringSchedule.Domain/TutoringSchedule.Domain.csproj" />
+  <Project Path="TutoringSchedule/TutoringSchedule.csproj" />
+</Solution>
