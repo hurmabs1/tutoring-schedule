@@ -1,6 +1,8 @@
 <Solution>
+  <Folder Name="/Элементы решения/">
+    <File Path="../README.md" />
+  </Folder>
   <Project Path="TutoringSchedule.Cli/TutoringSchedule.Cli.csproj" />
   <Project Path="TutoringSchedule.Data/TutoringSchedule.Data.csproj" />
   <Project Path="TutoringSchedule.Domain/TutoringSchedule.Domain.csproj" />
-  <Project Path="TutoringSchedule/TutoringSchedule.csproj" />
 </Solution>
