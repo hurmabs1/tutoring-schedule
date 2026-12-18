@@ -20,6 +20,9 @@ namespace TutoringSchedule.Cli
                 "Выход"
             };
             var students = new List<Student>();
+            var studentsNames = new List<string>();
+           
+
 
 
             while (true)
@@ -36,6 +39,9 @@ namespace TutoringSchedule.Cli
 
                     case "Показать список учеников":
                         ShowStudentsTable();
+                        Student selectedStudent = ChooseStudentForInfo();
+                        PrintPanel(selectedStudent);
+                        OperationOnStudent(selectedStudent);
                         Console.ReadKey(true);
                         AnsiConsole.Clear();
                         break;
@@ -121,12 +127,72 @@ namespace TutoringSchedule.Cli
                         );
                 }
                 AnsiConsole.Write(table);
+                
             }
 
+            void GetListOfNames()
+            {
+                for (int i = 0; i < students.Count; i++)
+                {
+                    studentsNames.Add(students[i].Fullname);
+                }
+            }
+            Student? ChooseStudentForInfo()
+            {
+                Student selectedStudent = AnsiConsole.Prompt(
+                new SelectionPrompt<Student>()
+                .Title("Выберите ученика для действий:")
+                .UseConverter(s => s.Fullname.EscapeMarkup())
+                .AddChoices(students));
 
+                return selectedStudent;
+}
+            void PrintPanel(Student selectedStudent) 
+            {
+                var content = new Markup(
+                 $"[bold]ФИО:[/] {selectedStudent.Fullname.EscapeMarkup()}\n" +
+                     $"[bold]Класс:[/] {selectedStudent.Grade} класс");
 
+                var panel = new Panel(content)
+                    .Header("[bold green] Карточка ученика [/]")
+                    .Border(BoxBorder.Rounded)
+                    .BorderColor(Color.Green)
+                    .Padding(2, 1);
+                AnsiConsole.Clear();
+                AnsiConsole.Write(panel);
+            }
+            
 
-    }
+            void OperationOnStudent(Student selectedStudent)
+            {
+                string selectedOperation = AnsiConsole.Prompt(
+               new SelectionPrompt<string>()
+               .Title("Выберите Операцию:")
+               .AddChoices("Редактировать", "Удалить"));
+
+                switch (selectedOperation)
+
+                {
+                    case "Редактировать":
+                        AnsiConsole.MarkupLine($"[yellow]Функция '{selectedOperation}' пока не реализована.[/]");
+                        AnsiConsole.MarkupLine("\n[grey]Нажмите любую клавишу для возврата в меню...[/]");
+                        Console.ReadKey(true);
+                        AnsiConsole.Clear();
+                        break;
+
+                    case "Удалить":
+                        bool isConfirm = AnsiConsole.Confirm("Вы уверены, что хотите удалить этого ученика?",false);
+                        if (isConfirm)
+                        {
+                            students.Remove(selectedStudent);
+                            AnsiConsole.MarkupLine("\n[green]Студент успешно удалён[/]");
+
+                        }
+                        break;
+                }
+            }
+
+        }
 
          
     }
