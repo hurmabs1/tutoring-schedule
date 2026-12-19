@@ -1,5 +1,5 @@
 ﻿using Spectre.Console;
-using System.ComponentModel.DataAnnotations;
+using TutoringSchedule.Domain;
 
 namespace TutoringSchedule.Cli
 
