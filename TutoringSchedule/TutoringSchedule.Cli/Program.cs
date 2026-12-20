@@ -19,7 +19,8 @@ namespace TutoringSchedule.Cli
                 "Выход"
             };
 
-            var repo = new InMemoryStudentRepository();
+            var studRepo = new InMemoryStudentRepository();
+            var scheduleRepo = new InMemoryScheduleRepository();
 
 
             while (true)
@@ -29,16 +30,15 @@ namespace TutoringSchedule.Cli
                 switch (selectedItem)
                 {
                     case "Добавить ученика":
-                        AddStudentFlow(repo);
-                        Console.ReadKey(true);
-                        AnsiConsole.Clear();
+                        AddStudentFlow(studRepo);
+
                         break;
 
                     case "Показать список учеников":
-                        ShowStudentsTable(repo);
-                        Student selectedStudent = ChooseStudentForInfo(repo);
+                        ShowStudentsTable(studRepo);
+                        Student selectedStudent = ChooseStudentForInfo(studRepo);
                         PrintPanel(selectedStudent);
-                        OperationOnStudent(selectedStudent, repo);
+                        OperationOnStudent(selectedStudent, studRepo, scheduleRepo);
                         Console.ReadKey(true);
                         AnsiConsole.Clear();
                         break;
@@ -64,8 +64,7 @@ namespace TutoringSchedule.Cli
           
 
         }
-
-         public static void AddStudentFlow(InMemoryStudentRepository repo)
+         public static void AddStudentFlow(InMemoryStudentRepository studRepo)
         {
             string fullName = AskFulName("ученика");
             int grade = AskGrade();
@@ -80,11 +79,23 @@ namespace TutoringSchedule.Cli
             
 
             var student = new Student(fullName, grade, parentFullName, parentPhone, studentPhone);
-            repo.Add(student);
+            studRepo.Add(student);
             AnsiConsole.MarkupLine($"[green]Ученик успешно добавлен.[/]");
+            AnsiConsole.Clear();
         }
+            public static void AddScheduleFlow(InMemoryScheduleRepository ScheduleRepo, Student student)
+        {
+            DayOfWeek dayOfWeek = AskDayOfWeek();
+            SubjectType subjectType = AskSubjectType();
+            TimeSpan time = AskStartTime();
 
-         public static string AskFulName(string name)
+
+
+             var scheduleTemplate = new ScheduleTemplate(student.Id, dayOfWeek, time, subjectType);
+            ScheduleRepo.Add(scheduleTemplate);
+            AnsiConsole.MarkupLine($"[green]Шаблон занятия успешно добавлен.[/]");
+        }
+        public static string AskFulName(string name)
         {
             return AnsiConsole.Prompt(new TextPrompt<string>($"Введите [green]ФИО {name}:[/]").Validate(input =>
             {
@@ -103,8 +114,7 @@ namespace TutoringSchedule.Cli
             }
            )).Trim();
         }
-
-        public static int AskGrade()
+         public static int AskGrade()
         {
             return AnsiConsole.Prompt(new TextPrompt<int>("Введите [green]класс ученика:[/]").ValidationErrorMessage("[red]Ошибка: нужно ввести целое число![/]")
                .Validate(n =>
@@ -114,12 +124,75 @@ namespace TutoringSchedule.Cli
                    return Spectre.Console.ValidationResult.Success();
                }));
         }
+         public static DayOfWeek AskDayOfWeek()
+         {
+             var daysOrder = new[]
+             {
+            DayOfWeek.Monday,
+            DayOfWeek.Tuesday,
+            DayOfWeek.Wednesday,
+            DayOfWeek.Thursday,
+            DayOfWeek.Friday,
+            DayOfWeek.Saturday,
+            DayOfWeek.Sunday
+             };
 
+                 return AnsiConsole.Prompt(
+                     new SelectionPrompt<DayOfWeek>()
+                    .Title("Выберите [green]день недели[/]:")
+                    .PageSize(7)
+                    .UseConverter(day => day switch
+                    {
+                        DayOfWeek.Monday => "Понедельник",
+                        DayOfWeek.Tuesday => "Вторник",
+                        DayOfWeek.Wednesday => "Среда",
+                        DayOfWeek.Thursday => "Четверг",
+                        DayOfWeek.Friday => "Пятница",
+                        DayOfWeek.Saturday => "Суббота",
+                        DayOfWeek.Sunday => "Воскресенье",
+                         _ => day.ToString()
+                        })
+                        .AddChoices(daysOrder));
+    }
+        public static SubjectType AskSubjectType()
+        {
+            var subjectsOrder = new[]
+            {
+            SubjectType.Algebra,
+            SubjectType.Geometry,
+            SubjectType.Mixed,
+            SubjectType.Other,
+            
+             };
 
-        
+            return AnsiConsole.Prompt(
+                new SelectionPrompt<SubjectType>()
+               .Title("Выберите [green]предмет[/]:")
+               .PageSize(7)
+               .UseConverter(day => day switch
+               {
+                   SubjectType.Algebra => "Алгебра",
+                   SubjectType.Geometry => "Геометрия",
+                   SubjectType.Mixed => "Смешанный",
+                   SubjectType.Other => "Другое",
+                   _ => day.ToString()
+               })
+                   .AddChoices(subjectsOrder));
+        }
+        public static TimeSpan AskStartTime()
+        {
+            return AnsiConsole.Prompt(
+                new TextPrompt<TimeSpan>("Введите [green]время начала занятия[/] (в формате ЧЧ:ММ, например 16:30):")
+                    .PromptStyle("yellow")
+                    .ValidationErrorMessage("[red]Неверный формат! Введите время в формате ЧЧ:ММ (например, 16:30)[/]")
+                    .Validate(time =>
+                    {
+                        if (time < TimeSpan.Zero || time >= TimeSpan.FromHours(24))
+                            return Spectre.Console.ValidationResult.Error("[red]Время должно быть в пределах от 00:00 до 23:59[/]");
 
-        
-
+                        return Spectre.Console.ValidationResult.Success();
+                    }));
+        }
         public static string AskPhone(string name)
         {
             return AnsiConsole.Prompt(new TextPrompt<string>($"Введите [green]номер телефона {name}:[/](например, +375 29 123-45-67):").Validate(input =>
@@ -136,11 +209,9 @@ namespace TutoringSchedule.Cli
             }
            )).Trim();
         }
-
-
-        public static void ShowStudentsTable(InMemoryStudentRepository repo)
+         public static void ShowStudentsTable(InMemoryStudentRepository studRepo)
         {
-            var students = repo.GetAll().Where(s => s.IsActive == true).ToList();
+            var students = studRepo.GetAll().Where(s => s.IsActive == true).ToList();
 
             if (students.Count == 0)
             {
@@ -172,11 +243,38 @@ namespace TutoringSchedule.Cli
             AnsiConsole.Write(table);
 
         }
-
-
-        public static Student ChooseStudentForInfo(InMemoryStudentRepository repo)
+         public static void ShowScheduleTableForStudent(InMemoryScheduleRepository scheduleRepo, Student student)
         {
-            var students = repo.GetAll().Where(s => s.IsActive).ToList();
+            var studentSchdule = scheduleRepo.GetByStudentId(student.Id).ToList();
+
+            if (studentSchdule.Count() == 0)
+            {
+                AnsiConsole.MarkupLine("[yellow]Список шаблонов пока пуст.[/]");
+                return;
+
+            }
+
+            var tableOfSchedule = new Table().Border(TableBorder.Rounded).BorderColor(Color.Grey).Title($"Список занятий {student.Fullname} ");
+
+            tableOfSchedule.AddColumn(new TableColumn("[bold green]№[/]").Centered());
+            tableOfSchedule.AddColumn(new TableColumn("[bold green]День[/]").Centered());
+            tableOfSchedule.AddColumn(new TableColumn("[bold green]Время[/]"));
+            tableOfSchedule.AddColumn(new TableColumn("[bold green]Предмет[/]").Width(20));
+
+            for (int i = 0; i < studentSchdule.Count(); i++)
+            {
+                tableOfSchedule.AddRow(
+                    (i + 1).ToString(),
+                    GetDayName(studentSchdule[i].DayOfWeek),
+                    studentSchdule[i].StartTime.ToString(@"hh\:mm"),
+                    GetSubjectName(studentSchdule[i].Subject)
+                    );
+            }
+            AnsiConsole.Write(tableOfSchedule);
+        }
+         public static Student ChooseStudentForInfo(InMemoryStudentRepository studRepo)
+        {
+            var students = studRepo.GetAll().Where(s => s.IsActive).ToList();
             Student selectedStudent = AnsiConsole.Prompt(
             new SelectionPrompt<Student>()
             .Title("Выберите ученика для действий:")
@@ -185,7 +283,7 @@ namespace TutoringSchedule.Cli
 
             return selectedStudent;
         }
-        public static void PrintPanel(Student selectedStudent)
+         public static void PrintPanel(Student selectedStudent)
         {
             var content = new Markup(
              $"[bold]ФИО:[/] {selectedStudent.Fullname.EscapeMarkup()}\n" +
@@ -203,14 +301,12 @@ namespace TutoringSchedule.Cli
             AnsiConsole.Clear();
             AnsiConsole.Write(panel);
         }
-
-
-        public static void OperationOnStudent(Student selectedStudent, InMemoryStudentRepository repo)
+        public static void OperationOnStudent(Student selectedStudent, InMemoryStudentRepository studRepo, InMemoryScheduleRepository scheduleRepo)
         {
             string selectedOperation = AnsiConsole.Prompt(
            new SelectionPrompt<string>()
            .Title("Выберите Операцию:")
-           .AddChoices("Редактировать", "Удалить"));
+           .AddChoices("Добавить шаблон занятия", "Посмотреть шаблоны", "Редактировать", "Удалить"));
 
             switch (selectedOperation)
 
@@ -226,14 +322,48 @@ namespace TutoringSchedule.Cli
                     bool isConfirm = AnsiConsole.Confirm("Вы уверены, что хотите удалить этого ученика?", false);
                     if (isConfirm)
                     {
-                        repo.ArchiveStudent(selectedStudent) ;
+                        studRepo.ArchiveStudent(selectedStudent) ;
                         AnsiConsole.MarkupLine("\n[green]Студент успешно удалён[/]");
 
                     }
                     break;
+
+                case "Добавить шаблон занятия":
+                    AddScheduleFlow(scheduleRepo, selectedStudent);
+                    Console.ReadKey(true);
+                    AnsiConsole.Clear();
+                    break;
+
+                case "Посмотреть шаблоны":
+                    ShowScheduleTableForStudent(scheduleRepo, selectedStudent);
+                    Console.ReadKey(true);
+                    AnsiConsole.Clear();
+                    break;
             }
         }
+
+        public static string GetDayName(DayOfWeek day) => day switch
+        {
+            DayOfWeek.Monday => "Понедельник",
+            DayOfWeek.Tuesday => "Вторник",
+            DayOfWeek.Wednesday => "Среда",
+            DayOfWeek.Thursday => "Четверг",
+            DayOfWeek.Friday => "Пятница",
+            DayOfWeek.Saturday => "Суббота",
+            DayOfWeek.Sunday => "Воскресенье",
+            _ => day.ToString()
+        };
+
+        public static string GetSubjectName(SubjectType subject) => subject switch
+        {
+            SubjectType.Algebra => "Алгебра",
+            SubjectType.Geometry => "Геометрия",
+            SubjectType.Mixed => "Смешанный",
+            SubjectType.Other => "Другое",
+            _ => subject.ToString()
+        };
+
     }
 
-    
+
 }

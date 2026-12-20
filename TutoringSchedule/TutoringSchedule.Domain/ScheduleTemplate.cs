@@ -1,6 +1,6 @@
 ﻿namespace TutoringSchedule.Domain
 {
-    internal class ScheduleTemplate
+    public class ScheduleTemplate
     {
         public int Id { get; set; }
         public int StudentId { get; set; }
@@ -9,14 +9,15 @@
         public int DurationMinutes { get; set; }
         public SubjectType Subject { get; set; }
         public bool IsActive {  get; set; }
+        public static int Counter = 1;
 
-        public ScheduleTemplate(int id, int studentId, DayOfWeek dayOfWeek, TimeSpan startTime,int durationMinutes,SubjectType subject, bool isActive)
+        public ScheduleTemplate( int studentId, DayOfWeek dayOfWeek, TimeSpan startTime,SubjectType subject, bool isActive = true)
         {
-            Id = id;
+            Id = Counter++;
             StudentId = studentId;
             DayOfWeek = dayOfWeek;
             StartTime = startTime;
-            DurationMinutes = durationMinutes;
+            DurationMinutes = 60;
             Subject = subject;
             IsActive = isActive;
         }
