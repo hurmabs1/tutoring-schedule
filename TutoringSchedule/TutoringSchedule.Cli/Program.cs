@@ -67,16 +67,26 @@ namespace TutoringSchedule.Cli
 
          public static void AddStudentFlow(InMemoryStudentRepository repo)
         {
-            string fullName = AskFulName();
+            string fullName = AskFulName("ученика");
             int grade = AskGrade();
-            var student = new Student(fullName, grade);
+            string parentFullName = AskFulName("родителя");
+            string parentPhone = AskPhone("родителя");
+
+            bool hasphone = AnsiConsole.Confirm("Есть ли номер у ученика?", false);
+
+            string? studentPhone = (hasphone ? AskPhone("ученика") : null);
+            
+
+            
+
+            var student = new Student(fullName, grade, parentFullName, parentPhone, studentPhone);
             repo.Add(student);
             AnsiConsole.MarkupLine($"[green]Ученик успешно добавлен.[/]");
         }
 
-         public static string AskFulName()
+         public static string AskFulName(string name)
         {
-            return AnsiConsole.Prompt(new TextPrompt<string>("Введите [green]ФИО ученика:[/]").Validate(input =>
+            return AnsiConsole.Prompt(new TextPrompt<string>($"Введите [green]ФИО {name}:[/]").Validate(input =>
             {
                 if (string.IsNullOrWhiteSpace(input))
 
@@ -106,6 +116,28 @@ namespace TutoringSchedule.Cli
         }
 
 
+        
+
+        
+
+        public static string AskPhone(string name)
+        {
+            return AnsiConsole.Prompt(new TextPrompt<string>($"Введите [green]номер телефона {name}:[/](например, +375 29 123-45-67):").Validate(input =>
+            {
+                if (string.IsNullOrWhiteSpace(input))
+
+                    return Spectre.Console.ValidationResult.Error("[red]номер не можеть быть пустым[/]");
+
+                if (!input.All(c => char.IsDigit(c) || char.IsWhiteSpace(c) || c is '-' or ')' or '(' or '+'))
+
+                    return Spectre.Console.ValidationResult.Error("[red]Номер содержит недопустимые символы [/]");
+
+                return Spectre.Console.ValidationResult.Success();
+            }
+           )).Trim();
+        }
+
+
         public static void ShowStudentsTable(InMemoryStudentRepository repo)
         {
             var students = repo.GetAll().Where(s => s.IsActive == true).ToList();
@@ -122,13 +154,19 @@ namespace TutoringSchedule.Cli
             table.AddColumn(new TableColumn("[bold green]№[/]").Centered());
             table.AddColumn(new TableColumn("[bold green]ФИО ученика[/]"));
             table.AddColumn(new TableColumn("[bold green]Класс[/]").Centered());
+            table.AddColumn(new TableColumn("[bold green]ФИО родителя[/]"));
+            table.AddColumn(new TableColumn("[bold green]Телефон родителя[/]").Width(20));
+            table.AddColumn(new TableColumn("[bold green]Телефон ученика[/]").Width(20));
 
             for (int i = 0; i < students.Count; i++)
             {
                 table.AddRow(
                     (i + 1).ToString(),
                     students[i].Fullname.EscapeMarkup(),
-                    $"{students[i].Grade} класс"
+                    $"{students[i].Grade} класс",
+                    students[i].ParentFullName.EscapeMarkup(),
+                    students[i].ParentPhone.EscapeMarkup(),
+                    string.IsNullOrEmpty(students[i].StudentPhone) ? "[bold grey]Не указан[/]" : students[i].StudentPhone.EscapeMarkup()
                     );
             }
             AnsiConsole.Write(table);
@@ -151,7 +189,11 @@ namespace TutoringSchedule.Cli
         {
             var content = new Markup(
              $"[bold]ФИО:[/] {selectedStudent.Fullname.EscapeMarkup()}\n" +
-                 $"[bold]Класс:[/] {selectedStudent.Grade} класс");
+                 $"[bold]Класс:[/] {selectedStudent.Grade} класс\n" +
+                 $"[bold]ФИО родителя:[/] {selectedStudent.ParentFullName}\n" +
+                 $"[bold]Номер родителя:[/] {selectedStudent.ParentPhone}\n" +
+                 $"[bold]Номер ученика:[/] {(string.IsNullOrWhiteSpace(selectedStudent.StudentPhone) ? "Не указан" :  selectedStudent.StudentPhone)}"
+                 );
 
             var panel = new Panel(content)
                 .Header("[bold green] Карточка ученика [/]")
